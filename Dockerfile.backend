@@ -1,0 +1,58 @@
+FROM python:3.13.5-slim
+
+# Python runtime configuration
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    HF_HOME=/home/documind/.cache/huggingface
+
+WORKDIR /opt/documind
+
+# Runtime system libraries
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libgomp1 \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install CPU-only PyTorch from the official index
+RUN python -m pip install \
+    --index-url https://download.pytorch.org/whl/cpu \
+    "torch==2.16.0+cpu"
+
+# Install remaining backend dependencies
+COPY requirements-backend.txt .
+
+RUN python -m pip install \
+    -r requirements-backend.txt \
+    && python -m pip check
+
+# Verify CPU-only PyTorch was retained
+RUN python -c "import torch; assert torch.__version__ == '2.16.0+cpu', torch.__version__; assert torch.version.cuda is None; print('CPU-only PyTorch verified:', torch.__version__)"
+
+# Create an unprivileged runtime user
+RUN groupadd --gid 10001 documind \
+    && useradd \
+        --uid 10001 \
+        --gid 10001 \
+        --create-home \
+        --shell /usr/sbin/nologin \
+        documind \
+    && mkdir -p /home/documind/.cache/huggingface \
+    && chown -R documind:documind /home/documind
+
+# Copy application source only
+COPY --chown=documind:documind app ./app
+
+USER documind
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s \
+    --start-period=30s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).close()"
+
+CMD ["python", "-m", "uvicorn", "app.main:app", \
+     "--host", "0.0.0.0", "--port", "8000", \
+     "--no-access-log"]

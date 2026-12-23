@@ -1,0 +1,44 @@
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Virtual environments
+.venv
+.venv-*
+venv
+
+# Python caches
+**/__pycache__
+**/*.pyc
+**/*.pyo
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Version control and editor files
+.git
+.vscode
+**/.DS_Store
+
+# Private uploaded documents
+data/uploads
+
+# Evaluation datasets and raw reports
+evaluation
+
+# Development-only files
+tests
+scripts
+
+# Local logs and temporary files
+**/*.log
+**/*.tmp
+
+# Model caches
+.cache
+models
+
+# Temporary credential rotation files
+.credential-rotation/

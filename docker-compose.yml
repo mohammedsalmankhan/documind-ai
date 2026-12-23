@@ -1,0 +1,75 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: documind-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    volumes:
+      - documind_pgdata:/var/lib/postgresql/data
+      - ./app/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: documind-backend:1.0.0
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+
+    container_name: documind-backend
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    volumes:
+      - documind_model_cache:/home/documind/.cache/huggingface
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    image: documind-frontend:1.0.0
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+
+    container_name: documind-frontend
+    restart: unless-stopped
+
+    environment:
+      DOCUMIND_API_URL: http://backend:8000
+
+    ports:
+      - "127.0.0.1:8501:8501"
+
+    volumes:
+      - ./evaluation/reports:/opt/documind/evaluation/reports:ro
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  documind_pgdata:
+  documind_model_cache:

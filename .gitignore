@@ -1,0 +1,26 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.DS_Store
+data/uploads/*
+!data/uploads/.gitkeep
+
+# Deployment and privacy exclusions
+.streamlit/secrets.toml
+.venv-*/
+venv/
+.mypy_cache/
+.ruff_cache/
+.vscode/
+evaluation/datasets/
+evaluation/reports/
+*.log
+.cache/
+models/
+
+# Temporary credential rotation files
+.credential-rotation/
